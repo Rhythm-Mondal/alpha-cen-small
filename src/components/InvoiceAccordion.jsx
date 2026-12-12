@@ -322,7 +322,9 @@ export function InvoiceAccordion({
               hint={
                 !invoice.partner_code
                   ? partners.length > 0
-                    ? 'Choose the matching accounting partner.'
+                    ? invoice.supplier_name
+                      ? 'Choose the matching accounting partner.'
+                      : 'No supplier was extracted — choose the partner manually.'
                     : 'Enter the partner code manually.'
                   : undefined
               }

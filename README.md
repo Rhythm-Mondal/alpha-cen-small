@@ -102,7 +102,7 @@ Mindee Extraction models have schema-specific field names. The server maps the r
 | Tax | `tax_code`, `tax_rate`, `tax_percentage` |
 | Partner code | `partner_code`, `vendor_code`, `supplier_code` (optional) |
 
-The model may return a flat schema or nest fields inside objects. Fields that cannot be found, and lines missing required values, open in the review screen with warnings and editable blanks.
+The model may return a flat schema or nest fields inside objects. Fields that cannot be found, and lines missing required values, open in the review screen with warnings and editable blanks. If your model has no supplier field, the partner is simply selected manually — no supplier warning is shown.
 
 ### Confidence levels
 

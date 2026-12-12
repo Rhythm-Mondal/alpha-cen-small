@@ -501,7 +501,6 @@ export function normalizeInvoice(fields, options = {}) {
   const supplier = readSupplierName(index);
   const supplierName = toText(supplier.value);
   if (supplier.confidence !== null) headerConfidences.supplier_name = supplier.confidence;
-  if (!supplierName) warnings.push('Supplier name was not found.');
 
   const currency = toText(readHeader(FIELD_ALIASES.currency, 'currency').value);
   if (currency && currency.toUpperCase() !== 'JPY') {
