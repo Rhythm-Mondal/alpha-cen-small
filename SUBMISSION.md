@@ -84,11 +84,12 @@ AI does have the tendancy to over-engineer. In this work there isn't any but fro
 
 The system interfaces with the API's. It checks the `/health` endpoint, if it responds negative then all actions are blocked. API's like `/tax-codes` and `/partners` are used to verify the contents of the extraction. if the extracted partner code/tax code does not exist it is simply ignored with a failure response and logged. 
 
-No invoice failed to be registered. However, failures are handled in the following way, the submit api's response list the results for invoice files, for each file it's success status and failure message is sent. Also it is also stored in run log in `/logs` flolder.   
+For each run a log is kept. Both success and failure is recorded. Failure records also contain error message. 
 
 | Invoice | Result | How you handled it |
 |---|---|---|
-|  |  |  |
+| invoice_07.jpg | logs show duplication error | system logged the outcome |
+| invoice_10.jpg | logs show partner is required | system logged the outcome |
 
 ## 7. Cost, limits, and risk in production
 

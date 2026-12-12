@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_TAX_CODES } from '../shared/totals.js';
 import { AppHeader } from './components/AppHeader.jsx';
+import { ConfirmSubmitModal } from './components/ConfirmSubmitModal.jsx';
 import { ProcessingScreen } from './components/ProcessingScreen.jsx';
 import { ResultsModal } from './components/ResultsModal.jsx';
 import { ReviewScreen } from './components/ReviewScreen.jsx';
@@ -63,6 +64,7 @@ export default function App() {
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+  const [forceSubmitOpen, setForceSubmitOpen] = useState(false);
   const [results, setResults] = useState(null);
 
   async function loadBootstrap() {
@@ -94,6 +96,7 @@ export default function App() {
     setAttemptedSubmit(false);
     setSubmitting(false);
     setSubmitError(null);
+    setForceSubmitOpen(false);
   }
 
   function beginReview(completedRun) {
@@ -222,11 +225,30 @@ export default function App() {
     );
   }
 
+  function getSelectedDocuments() {
+    return reviewDocuments.filter((document) => selectedIds.has(document.id));
+  }
+
+  async function postSelected(documentsToPost) {
+    if (!run) return;
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      const response = await submitInvoices(
+        run.id,
+        documentsToPost.map(toSubmissionInvoice),
+      );
+      setResults(response);
+      resetWorkspace();
+    } catch (error) {
+      setSubmitting(false);
+      setSubmitError(error.message);
+    }
+  }
+
   async function handleSubmit() {
     if (submitting || !run) return;
-    const selectedDocuments = reviewDocuments.filter((document) =>
-      selectedIds.has(document.id),
-    );
+    const selectedDocuments = getSelectedDocuments();
     if (selectedDocuments.length === 0) return;
 
     setAttemptedSubmit(true);
@@ -246,28 +268,29 @@ export default function App() {
           invalidDocuments.length,
           'selected invoice',
           'selected invoices',
-        )} ${invalidDocuments.length === 1 ? 'still needs' : 'still need'} attention. Fix the highlighted fields, then try again.`,
+        )} ${invalidDocuments.length === 1 ? 'still needs' : 'still need'} attention. Fix the highlighted fields, or post anyway.`,
       );
+      setForceSubmitOpen(true);
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const response = await submitInvoices(
-        run.id,
-        selectedDocuments.map(toSubmissionInvoice),
-      );
-      setResults(response);
-      resetWorkspace();
-    } catch (error) {
-      setSubmitting(false);
-      setSubmitError(error.message);
-    }
+    await postSelected(selectedDocuments);
+  }
+
+  function handleForceSubmit() {
+    setForceSubmitOpen(false);
+    const selectedDocuments = getSelectedDocuments();
+    if (selectedDocuments.length === 0 || submitting) return;
+    void postSelected(selectedDocuments);
   }
 
   const failedDocuments = (run?.documents ?? []).filter(
     (document) => document.status === 'failed',
   );
+
+  const invalidSelectedCount = reviewDocuments.filter(
+    (document) => selectedIds.has(document.id) && !validations[document.id]?.valid,
+  ).length;
 
   let content;
   if (bootStatus !== 'ready') {
@@ -326,6 +349,13 @@ export default function App() {
       </footer>
 
       {results && <ResultsModal result={results} onClose={() => setResults(null)} />}
+      {forceSubmitOpen && (
+        <ConfirmSubmitModal
+          count={invalidSelectedCount}
+          onCancel={() => setForceSubmitOpen(false)}
+          onConfirm={handleForceSubmit}
+        />
+      )}
     </div>
   );
 }
