@@ -105,7 +105,9 @@ The API can be driven entirely from Postman. No front end, scripts, or Postman p
 
 3. **Wait for extraction.** Create `GET {{baseUrl}}/api/runs/<run.id>` and press **Send** again until `run.status` is `ready`. Each document is then `completed` or `failed`; a completed document's `invoice` contains the extracted fields to submit.
 
-4. **Submit the invoices.** Create `POST {{baseUrl}}/api/runs/<run.id>/submit`, choose **Body → raw → JSON**, and send a body like this, using the document IDs and invoice values from the run response:
+4. **Get the accounting-ready payloads (optional).** Send `GET {{baseUrl}}/api/runs/<run.id>/payload`. It returns one `payload` per completed document, ready to post to the accounting API, plus `errors` for any invoice that still needs corrections. Nothing is sent to the accounting API.
+
+5. **Submit the invoices.** Create `POST {{baseUrl}}/api/runs/<run.id>/submit`, choose **Body → raw → JSON**, and send a body like this, using the document IDs and invoice values from the run response:
 
 ```json
 {
@@ -260,6 +262,7 @@ All endpoints are served from the same host and port as the app (default `http:/
 | `GET` | `/api/bootstrap` | Public config flags, partner directory, tax codes |
 | `POST` | `/api/intake` | Upload a batch and start extraction |
 | `GET` | `/api/runs/:runId` | Poll extraction progress and results |
+| `GET` | `/api/runs/:runId/payload` | Return accounting-ready payloads without submitting |
 | `POST` | `/api/runs/:runId/submit` | Post selected invoices |
 
 ### `GET /api/bootstrap`
@@ -389,6 +392,62 @@ Each document moves from `queued` to `processing` to `completed` or `failed`. A 
 `needs_attention` is `true` when any warning exists, a line needs attention, the average confidence is below `CONFIDENCE_THRESHOLD`, or no partner could be matched. A failed document instead has `status: "failed"` and an `error` object with `code`, `message`, and optional `details`.
 
 A missing or pruned run returns `404 RUN_NOT_FOUND`.
+
+### `GET /api/runs/:runId/payload`
+
+Converts every completed document in the run into the exact body that would be sent to the accounting API, without sending it. No request body is needed; the run ID is the only input.
+
+```json
+{
+  "runId": "8a1c2b3d-...",
+  "invoices": [
+    {
+      "documentId": "f3d9e2a1-...",
+      "fileName": "invoice.pdf",
+      "payload": {
+        "partner_code": "P001",
+        "invoice_number": "INV-001",
+        "issue_date": "2026-12-01",
+        "due_date": "2026-12-31",
+        "currency": "JPY",
+        "lines": [
+          {
+            "description": "Consulting",
+            "quantity": 2,
+            "unit": "h",
+            "unit_price": 5000,
+            "amount": 10000,
+            "tax_code": "T10"
+          }
+        ],
+        "subtotal": 10000,
+        "tax_amount": 1000,
+        "total_amount": 11000
+      },
+      "errors": []
+    },
+    {
+      "documentId": "b7e1c3d4-...",
+      "fileName": "missing-fields.pdf",
+      "payload": null,
+      "errors": ["Partner code is required.", "Issue date must be a valid YYYY-MM-DD date."]
+    }
+  ],
+  "skipped": [
+    {
+      "documentId": "c4a2f6b8-...",
+      "fileName": "unreadable.pdf",
+      "status": "failed",
+      "error": { "code": "MINDEE_JOB_FAILED", "message": "..." }
+    }
+  ]
+}
+```
+
+- The payload is built from each completed document's stored `invoice` — the same object `GET /api/runs/:runId` returns — so it reflects the extraction as-is. This endpoint takes no edits; to correct fields, use the front end or send edited `data` to `POST /api/runs/:runId/submit`.
+- Validation and total recalculation are identical to submission (`buildInvoicePayload`), so a non-null `payload` can be sent to the accounting API as-is, with `X-API-KEY` and `Content-Type: application/json`.
+- Invoices with validation errors return `payload: null` and an `errors` list. Documents that failed extraction appear in `skipped`, not `invoices`.
+- Errors: `404 RUN_NOT_FOUND`; `409 RUN_NOT_READY` while the run is still processing. A finished run remains readable after it has been submitted, until it is pruned or the server restarts.
 
 ### `POST /api/runs/:runId/submit`
 

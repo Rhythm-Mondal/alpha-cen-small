@@ -258,6 +258,39 @@ export class RunManager {
     return this.publicRun(this.getRun(runId));
   }
 
+  getAccountingPayloads(runId) {
+    const run = this.getRun(runId);
+
+    if (run.status === 'processing') {
+      throw new AppError(409, 'This batch is still being processed.', {
+        code: 'RUN_NOT_READY',
+      });
+    }
+
+    const invoices = run.documents
+      .filter((document) => document.status === 'completed')
+      .map((document) => {
+        const validation = buildInvoicePayload(document.invoice, run.taxCodes);
+        return {
+          documentId: document.id,
+          fileName: document.fileName,
+          payload: validation.payload,
+          errors: validation.errors,
+        };
+      });
+
+    const skipped = run.documents
+      .filter((document) => document.status !== 'completed')
+      .map((document) => ({
+        documentId: document.id,
+        fileName: document.fileName,
+        status: document.status,
+        error: document.error,
+      }));
+
+    return { runId: run.id, invoices, skipped };
+  }
+
   async submitRun(runId, selections) {
     const run = this.getRun(runId);
 

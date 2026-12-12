@@ -152,6 +152,10 @@ export function createApp({
     res.json({ run: runManager.getPublicRun(req.params.runId) });
   });
 
+  app.get('/api/runs/:runId/payload', (req, res) => {
+    res.json(runManager.getAccountingPayloads(req.params.runId));
+  });
+
   app.post('/api/runs/:runId/submit', async (req, res) => {
     if (!accountingGateway.isConfigured()) {
       throw new AppError(
