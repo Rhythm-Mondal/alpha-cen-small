@@ -437,30 +437,30 @@ export function InvoiceAccordion({
             <div className="overflow-hidden rounded-xl border border-line bg-surface">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[880px] border-collapse text-left">
-                  <thead>
+                  <thead className="text-center">
                     <tr className="border-b border-line bg-surface-muted/80 text-[9px] font-bold uppercase tracking-[0.1em] text-muted">
                       <th scope="col" className="w-10 px-3 py-2.5 font-bold">
                         #
                       </th>
-                      <th scope="col" className="px-2 py-2.5 font-bold">
+                      <th scope="col" className="px-2 py-2.5 font-bold text-left">
                         Description
                       </th>
-                      <th scope="col" className="w-[82px] px-2 py-2.5 text-right font-bold">
+                      <th scope="col" className="w-[82px] px-2 py-2.5 font-bold">
                         Qty
                       </th>
                       <th scope="col" className="w-[88px] px-2 py-2.5 font-bold">
                         Unit
                       </th>
-                      <th scope="col" className="w-[132px] px-2 py-2.5 text-right font-bold">
+                      <th scope="col" className="w-[132px] px-2 py-2.5 font-bold">
                         Unit price
                       </th>
-                      <th scope="col" className="w-[132px] px-2 py-2.5 text-right font-bold">
+                      <th scope="col" className="w-[132px] px-2 py-2.5 font-bold">
                         Amount
                       </th>
                       <th scope="col" className="w-[104px] px-2 py-2.5 font-bold">
                         Tax code
                       </th>
-                      <th scope="col" className="w-[76px] px-2 py-2.5 text-right font-bold">
+                      <th scope="col" className="w-[76px] px-2 py-2.5 font-bold">
                         Conf.
                       </th>
                       <th scope="col" className="w-10 px-2 py-2.5">
