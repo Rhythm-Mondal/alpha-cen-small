@@ -103,6 +103,7 @@ const LINE_ALIASES = {
   amount: [
     'amount',
     'total_amount',
+    'total_price',
     'line_total',
     'line_amount',
     'extended_price',
